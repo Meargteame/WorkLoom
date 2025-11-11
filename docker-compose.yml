@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15
+    container_name: workloom-db
+    environment:
+      POSTGRES_DB: workloom
+      POSTGRES_USER: workloom
+      POSTGRES_PASSWORD: workloom123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - workloom-network
+
+  # Backend API
+  backend:
+    build: .
+    container_name: workloom-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://workloom:workloom123@db:5432/workloom
+      - SECRET_KEY=your-secret-key-change-this-in-production
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=30
+      - BACKEND_CORS_ORIGINS=["http://localhost:3000"]
+    depends_on:
+      - db
+    networks:
+      - workloom-network
+
+  # Frontend
+  frontend:
+    build: ./workloom-frontend
+    container_name: workloom-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    networks:
+      - workloom-network
+
+volumes:
+  postgres_data:
+
+networks:
+  workloom-network:
+    driver: bridge
